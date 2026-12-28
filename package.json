@@ -1,0 +1,13 @@
+{
+  "name": "couple-menu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "两个人的小菜单 · 情侣点单（服务端版：实时同步菜单与订单）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

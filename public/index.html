@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#fff7f4">
+<title>两个人的小菜单 · 情侣点单</title>
+<style>
+  :root{
+    --pink:#ff6f91; --pink-soft:#ffd9e2; --cream:#fff7f4;
+    --ink:#3d2b32; --ink-2:#8b7580; --line:#f3e2e4; --white:#fff;
+    --shadow:0 8px 24px rgba(255,111,145,.12);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%}
+  body{
+    background:var(--cream);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+    font-size:15px;line-height:1.5;display:flex;justify-content:center;
+  }
+  .phone{
+    width:100%;max-width:520px;min-height:100vh;display:flex;flex-direction:column;position:relative;
+    background:
+      radial-gradient(120% 60% at 100% 0%, #ffe7ee 0%, rgba(255,231,238,0) 60%),
+      radial-gradient(120% 50% at 0% 100%, #ffeef3 0%, rgba(255,238,243,0) 55%),
+      var(--cream);
+  }
+  header.top{padding:18px 20px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .brand{font-size:19px;font-weight:800;letter-spacing:.5px}
+  .brand small{display:block;font-size:12px;font-weight:500;color:var(--ink-2);margin-top:4px}
+  .couple-chip{
+    display:flex;align-items:center;gap:4px;background:var(--white);border:1px solid var(--line);
+    border-radius:999px;padding:6px 11px;font-size:12px;color:var(--pink);font-weight:700;
+    box-shadow:var(--shadow);white-space:nowrap;cursor:pointer;
+  }
+  main{flex:1;padding:4px 16px 130px}
+  .cats{display:flex;gap:8px;overflow-x:auto;padding:4px 4px 12px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cat{flex:0 0 auto;padding:7px 15px;border-radius:999px;background:var(--white);
+    border:1px solid var(--line);color:var(--ink-2);font-size:13px;font-weight:600;cursor:pointer;transition:.18s}
+  .cat.on{background:var(--pink);border-color:var(--pink);color:#fff;box-shadow:0 6px 16px rgba(255,111,145,.28)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .dish{background:var(--white);border-radius:20px;padding:12px;border:1px solid var(--line);
+    box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;position:relative}
+  .dish.picked{border-color:var(--pink);box-shadow:0 8px 22px rgba(255,111,145,.2)}
+  .dish .emoji{width:100%;aspect-ratio:1.35/1;border-radius:14px;
+    background:linear-gradient(140deg,#fff0f4,#ffe6ec);display:flex;align-items:center;justify-content:center;font-size:36px}
+  .dish .name{font-size:15px;font-weight:700;line-height:1.35}
+  .dish .desc{font-size:11.5px;color:var(--ink-2);min-height:17px;overflow:hidden;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .dish .row{display:flex;align-items:center;justify-content:space-between;margin-top:2px}
+  .price{font-size:13px;font-weight:800;color:var(--pink)}
+  .price span{font-size:10px;font-weight:600;color:var(--ink-2);margin-left:1px}
+  .stepper{display:flex;align-items:center;gap:7px}
+  .stepper button{width:26px;height:26px;border-radius:50%;border:1px solid var(--pink-soft);background:#fff;
+    color:var(--pink);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;font-weight:700;font-family:inherit}
+  .stepper button.plus{background:var(--pink);border-color:var(--pink);color:#fff}
+  .stepper .qty{min-width:14px;text-align:center;font-size:13px;font-weight:800;color:var(--pink)}
+  .badge{position:absolute;top:8px;right:8px;background:var(--pink);color:#fff;min-width:20px;height:20px;
+    border-radius:50%;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px}
+  .cartbar{position:fixed;left:50%;transform:translateX(-50%);bottom:78px;width:calc(100% - 32px);max-width:488px;
+    background:#fff;border-radius:22px;box-shadow:0 12px 32px rgba(255,111,145,.22);border:1px solid var(--line);
+    padding:12px 14px;display:flex;align-items:center;gap:12px;opacity:0;pointer-events:none;transition:.22s;z-index:20}
+  .cartbar.show{opacity:1;pointer-events:auto}
+  .cartbar .info{flex:1;min-width:0}
+  .cartbar .info b{font-size:14px;display:block}
+  .cartbar .info i{font-size:11.5px;color:var(--ink-2);font-style:normal}
+  .btn{border:none;border-radius:999px;padding:11px 20px;font-size:14px;font-weight:800;background:var(--pink);
+    color:#fff;cursor:pointer;box-shadow:0 8px 18px rgba(255,111,145,.32);font-family:inherit}
+  .btn.ghost{background:#fff;color:var(--pink);border:1px solid var(--pink-soft);box-shadow:none}
+  .btn.sm{padding:8px 14px;font-size:12.5px}
+  .btn.block{width:100%;padding:14px;font-size:15px}
+  nav.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;
+    background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line);
+    display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));z-index:30}
+  nav.tabbar button{flex:1;background:none;border:none;font-family:inherit;cursor:pointer;display:flex;
+    flex-direction:column;align-items:center;gap:3px;font-size:11px;color:#b9a5ac;padding:4px 0;font-weight:600}
+  nav.tabbar button .ic{font-size:19px;line-height:1;filter:grayscale(1);opacity:.55}
+  nav.tabbar button.on{color:var(--pink)}
+  nav.tabbar button.on .ic{filter:none;opacity:1}
+  .card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+  .card h3{margin:0 0 4px;font-size:15px}
+  .muted{color:var(--ink-2);font-size:12.5px}
+  .empty{text-align:center;padding:56px 20px;color:var(--ink-2);font-size:13.5px}
+  .empty .big{font-size:44px;display:block;margin-bottom:12px}
+  .order .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .order .no{font-size:11px;color:var(--ink-2)}
+  .tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:#fff0f4;color:var(--pink)}
+  .tag.done{background:#eef7f0;color:#5aa672}
+  .order ul{margin:0;padding:0;list-style:none;font-size:13.5px}
+  .order li{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #f7ecef}
+  .order li:last-child{border-bottom:none}
+  .order .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;
+    padding-top:10px;border-top:1px solid var(--line);gap:8px;flex-wrap:wrap}
+  .order .total{font-size:14px;font-weight:800;color:var(--pink)}
+  .note{background:#fff8f9;border-left:3px solid var(--pink-soft);padding:8px 10px;border-radius:8px;
+    font-size:12.5px;color:#6f5a62;margin-top:10px}
+  .mgr-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .mgr-item:last-child{border-bottom:none}
+  .mgr-item .em{width:44px;height:44px;border-radius:13px;background:#fff0f4;display:flex;
+    align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+  .mgr-item .txt{flex:1;min-width:0}
+  .mgr-item .txt b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mgr-item .txt span{font-size:11.5px;color:var(--ink-2)}
+  .icon-btn{border:1px solid var(--line);background:#fff;border-radius:10px;width:30px;height:30px;
+    display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;color:var(--ink-2);
+    flex:0 0 auto;font-family:inherit}
+  .sheet-mask{position:fixed;inset:0;background:rgba(61,43,50,.42);opacity:0;pointer-events:none;
+    transition:.2s;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+  .sheet-mask.show{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:520px;background:#fff;border-radius:24px 24px 0 0;
+    padding:20px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(24px);
+    transition:.24s;max-height:86vh;overflow:auto}
+  .sheet-mask.show .sheet{transform:translateY(0)}
+  .sheet h2{margin:0 0 14px;font-size:17px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:5px;font-weight:600}
+  input,textarea,select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:13px;
+    font-family:inherit;font-size:14px;color:var(--ink);background:#fffafb;outline:none}
+  input:focus,textarea:focus{border-color:var(--pink);background:#fff}
+  textarea{resize:vertical;min-height:64px}
+  .emoji-picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .emoji-picks button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit}
+  .emoji-picks button.on{border-color:var(--pink);background:#fff0f4}
+  .row2{display:flex;gap:10px}
+  .row2>*{flex:1}
+  .qrbox{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+  .qrbox .qr{width:184px;height:184px;border-radius:18px;background:#fff;padding:8px;
+    border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .qrbox .qr svg{width:100%;height:100%;display:block}
+  .linkbox{font-size:11.5px;color:var(--ink-2);word-break:break-all;background:#fff8f9;
+    border:1px dashed var(--pink-soft);border-radius:12px;padding:10px;margin-top:6px}
+  .toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.92);background:rgba(61,43,50,.92);
+    color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;font-weight:600;opacity:0;
+    pointer-events:none;transition:.2s;z-index:99;max-width:80%;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .divider{height:1px;background:var(--line);margin:16px 0}
+  .steps{counter-reset:s;padding:0;margin:8px 0 0;list-style:none;font-size:12.5px;color:#6f5a62}
+  .steps li{position:relative;padding-left:22px;margin-bottom:7px}
+  .steps li::before{counter-increment:s;content:counter(s);position:absolute;left:0;top:1px;
+    width:16px;height:16px;border-radius:50%;background:var(--pink-soft);color:#c94b6b;font-size:10px;
+    font-weight:800;display:flex;align-items:center;justify-content:center}
+  /* 落地页 */
+  .landing{padding:40px 22px 120px;text-align:center}
+  .landing .hero{font-size:52px;margin-bottom:14px}
+  .landing h1{font-size:22px;margin:0 0 8px}
+  .landing p{font-size:13px;color:var(--ink-2);margin:0 0 26px}
+  .landing .box{background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+    padding:18px;text-align:left;margin-bottom:14px}
+  .code-input{text-transform:uppercase;letter-spacing:3px;font-weight:800;text-align:center;font-size:17px}
+  .roomcode{font-size:22px;font-weight:900;letter-spacing:5px;color:var(--pink);text-align:center;margin:6px 0}
+  .live{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#5aa672;font-weight:700}
+  .live.down{color:#c94b6b}
+  .dot{width:6px;height:6px;border-radius:50%;background:#5aa672;display:inline-block}
+  .live.down .dot{background:#c94b6b}
+  .banner{background:#fff0f4;border:1px solid var(--pink-soft);color:#c94b6b;border-radius:14px;
+    padding:10px 12px;font-size:12.5px;margin:0 4px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="top" id="topbar">
+    <div class="brand">两个人的小菜单<small id="subtitle">今天想吃什么，点给我呀</small></div>
+    <div class="couple-chip" id="coupleChip">💕 <span id="coupleName">我 & 宝贝</span></div>
+  </header>
+
+  <main id="view"></main>
+
+  <div class="cartbar" id="cartbar">
+    <div class="info"><b id="cartCount">已选 0 样</b><i id="cartTotal">心意值 0</i></div>
+    <button class="btn" id="goCheckout">去下单</button>
+  </div>
+
+  <nav class="tabbar" id="tabbar" style="display:none">
+    <button data-tab="order" class="on"><span class="ic">🍽️</span>点单</button>
+    <button data-tab="orders"><span class="ic">📝</span>订单</button>
+    <button data-tab="menu"><span class="ic">📖</span>菜单</button>
+    <button data-tab="share"><span class="ic">🔗</span>分享</button>
+  </nav>
+</div>
+
+<div class="sheet-mask" id="mask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="https://fastly.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+/* ================= 全局 ================= */
+const LS_NAME = 'couple-me-name';
+const LS_CART = 'couple-cart-';        // 购物车按房间隔离，保存在本机
+let roomCode = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+let state = null;                       // 服务端状态
+let cart = {};                          // 本机购物车
+let tab = 'order';
+let activeCat = '全部';
+let es = null;
+let myName = localStorage.getItem(LS_NAME) || '';
+let firstLoad = true;
+
+const view = document.getElementById('view');
+const cartbar = document.getElementById('cartbar');
+const mask = document.getElementById('mask');
+const sheet = document.getElementById('sheet');
+const tabbar = document.getElementById('tabbar');
+
+/* ================= 工具 ================= */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n){ return Number(n)||0; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function openSheet(html){ sheet.innerHTML = html; mask.classList.add('show'); }
+function closeSheet(){ mask.classList.remove('show'); }
+mask.addEventListener('click', e=>{ if(e.target===mask) closeSheet(); });
+
+async function api(path, method='GET', body){
+  const res = await fetch('/api/rooms/' + roomCode + path, {
+    method,
+    headers: body ? {'Content-Type':'application/json'} : {},
+    body: body ? JSON.stringify(body) : undefined
+  });
+  let j = null;
+  try { j = await res.json(); } catch(e){ throw new Error('服务返回异常'); }
+  if(!j.ok) throw new Error(j.error || '请求失败');
+  return j.data;
+}
+
+/* ================= 落地页 ================= */
+function renderLanding(){
+  tabbar.style.display = 'none';
+  document.getElementById('topbar').style.display = 'none';
+  cartbar.classList.remove('show');
+  view.innerHTML = `
+    <div class="landing">
+      <div class="hero">🍽️💕</div>
+      <h1>两个人的小菜单</h1>
+      <p>建一间只属于你们的点单小屋<br>菜单同步、下单实时到达，扫码就能用</p>
+
+      <div class="box">
+        <div class="field"><label>我的称呼</label><input id="landMe" value="${esc(myName||'我')}" placeholder="比如：小鹿"></div>
+        <div class="field"><label>对方的称呼</label><input id="landTa" value="宝贝" placeholder="比如：宝贝"></div>
+        <button class="btn block" id="btnCreate">建一间我们的点单小屋</button>
+      </div>
+
+      <div class="box">
+        <div class="field"><label>已有房间号？直接加入</label>
+          <input id="joinCode" class="code-input" maxlength="6" placeholder="6 位房间号"></div>
+        <button class="btn ghost block" id="btnJoin">加入这间小屋</button>
+      </div>
+    </div>`;
+  document.getElementById('btnCreate').onclick = async ()=>{
+    const me = (document.getElementById('landMe').value||'').trim() || '我';
+    const ta = (document.getElementById('landTa').value||'').trim() || '宝贝';
+    myName = me; localStorage.setItem(LS_NAME, me);
+    try{
+      const room = await createRoomCall(me, ta);
+      location.href = location.pathname + '?room=' + room.code;
+    }catch(e){ toast(e.message); }
+  };
+  document.getElementById('btnJoin').onclick = ()=>{
+    const code = (document.getElementById('joinCode').value||'').trim().toUpperCase();
+    if(code.length !== 6){ toast('房间号是 6 位'); return; }
+    location.href = location.pathname + '?room=' + code;
+  };
+}
+async function createRoomCall(me, ta){
+  const res = await fetch('/api/rooms', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ me, ta })
+  });
+  const j = await res.json();
+  if(!j.ok) throw new Error(j.error || '创建失败');
+  return j.data;
+}
+
+/* ================= 加载 & 实时 ================= */
+async function loadState(){
+  const data = await fetch('/api/rooms/' + roomCode, {cache:'no-store'}).then(r=>r.json());
+  if(!data.ok) throw new Error(data.error || '房间不存在');
+  state = data.data;
+}
+function connectSSE(){
+  if(es) es.close();
+  es = new EventSource('/api/rooms/' + roomCode + '/events');
+  es.onmessage = ev=>{
+    let msg = null;
+    try{ msg = JSON.parse(ev.data); }catch(e){ return; }
+    if(msg.type === 'hello') return;
+    if(msg.type === 'order.new'){
+      if(msg.payload && msg.payload.by && msg.payload.by !== myName){
+        toast((msg.payload.by||'ta') + ' 点了 ' + msg.payload.count + ' 样，快去做 💌');
+        if(navigator.vibrate) navigator.vibrate(120);
+      }
+    }
+    if(msg.type === 'dish.add' && msg.payload && msg.payload.name){
+      toast('菜单里加了「' + msg.payload.name + '」✨');
+    }
+    if(msg.type === 'order.status' && msg.payload && msg.payload.status === 'done' && msg.payload.by !== myName){
+      toast('你的单做好啦，开饭 🤗');
+    }
+    refresh();
+  };
+  es.onerror = ()=>{ /* EventSource 会自动重连 */ };
+}
+
+let refreshTimer = null;
+function refresh(){
+  if(refreshTimer) return;
+  refreshTimer = setTimeout(async ()=>{
+    refreshTimer = null;
+    try{
+      await loadState();
+      if(!firstLoad) render();
+      // 服务端删掉了本地购物车里的菜 -> 清理
+      let changed = false;
+      Object.keys(cart).forEach(id=>{
+        if(!state.dishes.some(d=>d.id===id)){ delete cart[id]; changed = true; }
+      });
+      if(changed) saveCart();
+    }catch(e){ /* 忽略瞬时错误 */ }
+  }, 120);
+}
+
+/* ================= 购物车（本机） ================= */
+function cartKey(){ return LS_CART + roomCode; }
+function loadCart(){
+  try{ cart = JSON.parse(localStorage.getItem(cartKey()) || '{}') || {}; }catch(e){ cart = {}; }
+}
+function saveCart(){ try{ localStorage.setItem(cartKey(), JSON.stringify(cart)); }catch(e){} }
+function cartStats(){
+  let count = 0, total = 0;
+  Object.keys(cart).forEach(id=>{
+    const q = cart[id]; if(!q) return;
+    const d = state && state.dishes.find(x=>x.id===id); if(!d) return;
+    count += q; total += money(d.price) * q;
+  });
+  return { count, total };
+}
+
+/* ================= 渲染 ================= */
+function render(){
+  const sb = document.getElementById('subtitle');
+  sb.textContent =
+    tab==='order' ? (state ? '房间号 ' + state.code + ' · 实时同步中' : '加载中…') :
+    tab==='orders' ? '两边点的单都在这里' :
+    tab==='menu' ? '想吃的都能加进来' : '扫码或发链接，一起用';
+  document.getElementById('coupleName').textContent = state ? (state.couple.me + ' & ' + state.couple.ta) : '';
+  document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  if(tab==='order') renderOrder();
+  if(tab==='orders') renderOrders();
+  if(tab==='menu') renderMenu();
+  if(tab==='share') renderShare();
+  renderCartbar();
+}
+
+function renderCartbar(){
+  const s = cartStats();
+  const show = tab==='order' && s.count > 0 && !!state;
+  cartbar.classList.toggle('show', show);
+  document.getElementById('cartCount').textContent = '已选 ' + s.count + ' 样';
+  document.getElementById('cartTotal').textContent = s.total > 0 ? ('心意值 ' + s.total) : '不花心意值，只要陪着我';
+}
+
+/* ---------- 点单 ---------- */
+function renderOrder(){
+  if(!state){
+    view.innerHTML = `<div class="empty"><span class="big">⏳</span>正在加载房间…</div>`;
+    return;
+  }
+  const cats = ['全部', ...Array.from(new Set(state.dishes.map(d=>d.cat)))];
+  if(!cats.includes(activeCat)) activeCat = '全部';
+  const list = state.dishes.filter(d=>activeCat==='全部'||d.cat===activeCat);
+
+  let html = '<div class="cats">' + cats.map(c=>
+    `<div class="cat ${c===activeCat?'on':''}" data-cat="${esc(c)}">${esc(c)}</div>`).join('') + '</div>';
+
+  if(!state.dishes.length){
+    view.innerHTML = html + `<div class="empty"><span class="big">🍽️</span>菜单还是空的<br>去「菜单」里加几道菜吧</div>`;
+    bindCats(); return;
+  }
+  if(!list.length){
+    view.innerHTML = html + `<div class="empty"><span class="big">🔍</span>这个分类还没有菜</div>`;
+    bindCats(); return;
+  }
+
+  html += '<div class="grid">' + list.map(d=>{
+    const q = cart[d.id] || 0;
+    return `<div class="dish ${q?'picked':''}">
+      ${q?`<div class="badge">${q}</div>`:''}
+      <div class="emoji">${esc(d.emoji||'🍽️')}</div>
+      <div class="name">${esc(d.name)}</div>
+      <div class="desc">${esc(d.desc||'')}</div>
+      <div class="row">
+        <div class="price">${money(d.price)>0 ? money(d.price)+'<span>心意值</span>' : '<span style="color:#8b7580">0 心意值</span>'}</div>
+        <div class="stepper">
+          ${q?`<button data-minus="${d.id}">−</button><div class="qty">${q}</div>`:''}
+          <button class="plus" data-plus="${d.id}">+</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+
+  view.innerHTML = html;
+  bindCats();
+  view.querySelectorAll('[data-plus]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const id=b.dataset.plus;
+    cart[id]=(cart[id]||0)+1; saveCart(); renderOrder(); renderCartbar();
+  });
+  view.querySelectorAll('[data-minus]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const id=b.dataset.minus;
+    cart[id]=(cart[id]||0)-1;
+    if(cart[id]<=0) delete cart[id];
+    saveCart(); renderOrder(); renderCartbar();
+  });
+}
+function bindCats(){
+  view.querySelectorAll('[data-cat]').forEach(el=>{
+    el.onclick = ()=>{ activeCat = el.dataset.cat; renderOrder(); };
+  });
+}
+
+/* ---------- 结算 ---------- */
+document.getElementById('goCheckout').onclick = ()=>{
+  if(!state) return;
+  const items = Object.keys(cart).map(id=>{
+    const d = state.dishes.find(x=>x.id===id);
+    return d ? { id:d.id, name:d.name, emoji:d.emoji, price:money(d.price), qty:cart[id] } : null;
+  }).filter(Boolean);
+  if(!items.length) return;
+  const total = items.reduce((s,i)=>s+i.price*i.qty, 0);
+  openSheet(`
+    <h2>确认要点的单 🍴</h2>
+    <ul style="margin:0 0 14px;padding:0;list-style:none;font-size:14px">
+      ${items.map(i=>`<li style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #f7ecef">
+        <span>${esc(i.emoji||'')} ${esc(i.name)} × ${i.qty}</span>
+        <span style="color:#8b7580;font-size:12.5px">${i.price>0? i.price*i.qty+' 心意值':'—'}</span></li>`).join('')}
+    </ul>
+    <div class="field"><label>想对我说的话（选填）</label>
+      <textarea id="orderNote" placeholder="比如：今天有点累，想吃你做的面～"></textarea></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:6px 0 14px">
+      <span class="muted">合计</span><b style="color:#ff6f91;font-size:17px">${total} 心意值</b>
+    </div>
+    <button class="btn block" id="submitOrder">下单，等投喂 💌</button>
+    <button class="btn ghost block" id="cancelOrder" style="margin-top:8px">再想想</button>
+  `);
+  document.getElementById('cancelOrder').onclick = closeSheet;
+  document.getElementById('submitOrder').onclick = async ()=>{
+    const note = (document.getElementById('orderNote').value||'').trim();
+    const btn = document.getElementById('submitOrder');
+    btn.disabled = true; btn.textContent = '发送中…';
+    try{
+      await api('/orders','POST',{ items: items.map(i=>({id:i.id, qty:i.qty})), note, by: myName || state.couple.me });
+      cart = {}; saveCart(); closeSheet();
+      await loadState(); tab='orders'; render();
+      toast('已下单，等投喂 💕');
+    }catch(e){
+      btn.disabled = false; btn.textContent = '下单，等投喂 💌';
+      toast(e.message);
+    }
+  };
+};
+
+/* ---------- 订单 ---------- */
+function renderOrders(){
+  if(!state) return;
+  if(!state.orders.length){
+    view.innerHTML = `<div class="empty"><span class="big">📝</span>还没有点过单<br>去点一份，让 ta 知道你想吃什么</div>`;
+    return;
+  }
+  view.innerHTML = state.orders.map(o=>{
+    const d = new Date(o.ts);
+    const time = `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return `<div class="card order">
+      <div class="head">
+        <div class="no">${time} · ${esc(o.by||'某人')} 点的 · 共${o.items.reduce((s,i)=>s+i.qty,0)}样</div>
+        <div class="tag ${o.status==='done'?'done':''}">${o.status==='done'?'已完成':'待投喂'}</div>
+      </div>
+      <ul>${o.items.map(i=>`<li><span>${esc(i.emoji||'')} ${esc(i.name)} × ${i.qty}</span>
+        <span style="color:#8b7580;font-size:12.5px">${i.price>0? i.price*i.qty+' 心意值':''}</span></li>`).join('')}</ul>
+      ${o.note?`<div class="note">💬 ${esc(o.note)}</div>`:''}
+      <div class="foot">
+        <div class="total">${o.total} 心意值</div>
+        <div style="display:flex;gap:8px">
+          ${o.status!=='done'?`<button class="btn sm ghost" data-done="${o.id}">标记完成</button>`:''}
+          <button class="btn sm ghost" data-del="${o.id}">删除</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  view.querySelectorAll('[data-done]').forEach(b=>b.onclick=async ()=>{
+    try{
+      await api('/orders/'+b.dataset.done+'/status','POST',{status:'done'});
+      await loadState(); renderOrders(); toast('完成啦，抱一下 🤗');
+    }catch(e){ toast(e.message); }
+  });
+  view.querySelectorAll('[data-del]').forEach(b=>b.onclick=async ()=>{
+    if(!confirm('删掉这条点单记录？')) return;
+    try{
+      await api('/orders/'+b.dataset.del,'DELETE');
+      await loadState(); renderOrders();
+    }catch(e){ toast(e.message); }
+  });
+}
+
+/* ---------- 菜单管理 ---------- */
+function renderMenu(){
+  if(!state) return;
+  const cats = Array.from(new Set(state.dishes.map(d=>d.cat)));
+  let html = `<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+    <div><h3 style="margin:0">共 ${state.dishes.length} 道菜 · ${cats.length} 个分类</h3>
+      <div class="muted" style="margin-top:3px">改完两边同步，不用再发同步码</div></div>
+    <button class="btn sm" id="addDish">＋ 添加</button></div>`;
+
+  if(!state.dishes.length){
+    view.innerHTML = html + `<div class="empty"><span class="big">📖</span>还没有菜，点右上角添加吧</div>`;
+    document.getElementById('addDish').onclick = ()=>dishForm(null);
+    return;
+  }
+  cats.forEach(c=>{
+    const list = state.dishes.filter(d=>d.cat===c);
+    html += `<div class="card"><h3 style="font-size:13px;color:#8b7580;font-weight:700">${esc(c)}</h3>` +
+      list.map(d=>`<div class="mgr-item">
+        <div class="em">${esc(d.emoji||'🍽️')}</div>
+        <div class="txt"><b>${esc(d.name)}</b><span>${money(d.price)>0? money(d.price)+' 心意值':'0 心意值'}${d.desc?' · '+esc(d.desc):''}</span></div>
+        <button class="icon-btn" data-edit="${d.id}">✏️</button>
+        <button class="icon-btn" data-remove="${d.id}">🗑️</button>
+      </div>`).join('') + '</div>';
+  });
+  view.innerHTML = html;
+  document.getElementById('addDish').onclick = ()=>dishForm(null);
+  view.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const d = state.dishes.find(x=>x.id===b.dataset.edit);
+    if(d) dishForm(d);
+  });
+  view.querySelectorAll('[data-remove]').forEach(b=>b.onclick=async ()=>{
+    const d = state.dishes.find(x=>x.id===b.dataset.remove);
+    if(!d) return;
+    if(!confirm('把「'+d.name+'」从菜单里删掉？')) return;
+    try{
+      await api('/dishes/'+d.id,'DELETE');
+      await loadState(); renderMenu();
+    }catch(e){ toast(e.message); }
+  });
+}
+
+const EMOJIS = ['🍳','🍜','🍚','🍗','🍖','🥩','🍤','🥟','🍲','🥗','🍕','🍔','🍟','🍰','🍦','🍩','🧁','🍫','🧋','☕','🥛','🍵','🥤','🍓','🍉','🌙','🤗','💐','🎁'];
+
+function dishForm(d){
+  const isNew = !d;
+  const cur = d || { name:'', cat:(Array.from(new Set(state.dishes.map(x=>x.cat)))[0]||'正餐'), price:1, emoji:'🍽️', desc:'' };
+  const cats = Array.from(new Set(state.dishes.map(x=>x.cat)));
+  openSheet(`
+    <h2>${isNew?'添加一道菜':'编辑这道菜'}</h2>
+    <div class="field"><label>菜名</label><input id="fName" value="${esc(cur.name)}" placeholder="比如：番茄鸡蛋面"></div>
+    <div class="row2">
+      <div class="field"><label>分类</label><input id="fCat" value="${esc(cur.cat)}" list="catList" placeholder="正餐 / 饮品 / 心愿">
+        <datalist id="catList">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+      <div class="field"><label>心意值（0 = 免费）</label><input id="fPrice" type="number" min="0" step="1" value="${money(cur.price)}"></div>
+    </div>
+    <div class="field"><label>配图</label>
+      <div class="emoji-picks" id="emojiPicks">${EMOJIS.map(e=>`<button data-e="${e}" class="${e===cur.emoji?'on':''}">${e}</button>`).join('')}</div>
+    </div>
+    <div class="field"><label>一句备注（选填）</label><input id="fDesc" value="${esc(cur.desc||'')}" placeholder="比如：加两个蛋，别放葱"></div>
+    <button class="btn block" id="saveDish">保存</button>
+    <button class="btn ghost block" id="cancelDish" style="margin-top:8px">取消</button>
+  `);
+  let picked = cur.emoji;
+  sheet.querySelectorAll('#emojiPicks button').forEach(b=>{
+    b.onclick = ()=>{
+      picked = b.dataset.e;
+      sheet.querySelectorAll('#emojiPicks button').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+    };
+  });
+  document.getElementById('cancelDish').onclick = closeSheet;
+  document.getElementById('saveDish').onclick = async ()=>{
+    const name = (document.getElementById('fName').value||'').trim();
+    if(!name){ toast('先给这道菜起个名字吧'); return; }
+    const payload = {
+      name,
+      cat: (document.getElementById('fCat').value||'').trim() || '其他',
+      price: Math.max(0, Math.round(money(document.getElementById('fPrice').value))),
+      emoji: picked,
+      desc: (document.getElementById('fDesc').value||'').trim()
+    };
+    try{
+      if(isNew) await api('/dishes','POST',payload);
+      else await api('/dishes/'+d.id,'PUT',payload);
+      closeSheet(); await loadState(); renderMenu();
+      toast(isNew?'已经加到菜单里啦 ✨':'改好了');
+    }catch(e){ toast(e.message); }
+  };
+}
+
+/* ---------- 分享 ---------- */
+function renderShare(){
+  if(!state) return;
+  const url = location.origin + location.pathname + '?room=' + roomCode;
+  view.innerHTML = `
+    <div class="card">
+      <h3>房间号</h3>
+      <div class="roomcode">${esc(roomCode)}</div>
+      <div class="muted" style="text-align:center">让对方用这个房间号加入，或者直接扫码</div>
+      <div class="qrbox"><div class="qr" id="qr"></div></div>
+      <div class="linkbox">${esc(url)}</div>
+      <button class="btn block" id="copyUrl" style="margin-top:12px">复制链接发给 ta</button>
+      <button class="btn ghost block" id="copyCode" style="margin-top:8px">只复制房间号</button>
+    </div>
+
+    <div class="card">
+      <h3>实时同步 <span class="live" id="liveTag"><span class="dot"></span>已连接</span></h3>
+      <div class="muted">菜单改动、对方下单都会立刻出现在你这边；对方下单时会在这里弹提示。</div>
+      <div class="divider"></div>
+      <div class="field" style="margin:0"><label>我在这边的名字（下单会显示给 ta）</label>
+        <input id="fNameMe" value="${esc(myName||state.couple.me)}" placeholder="比如：小鹿"></div>
+      <button class="btn ghost block" id="saveName" style="margin-top:10px">保存我的名字</button>
+    </div>
+
+    <div class="card">
+      <h3>我们的称呼 💕</h3>
+      <div class="row2">
+        <div class="field" style="margin:0"><label>我的称呼</label><input id="fMe" value="${esc(state.couple.me)}"></div>
+        <div class="field" style="margin:0"><label>对方的称呼</label><input id="fTa" value="${esc(state.couple.ta)}"></div>
+      </div>
+      <button class="btn block" id="saveCouple" style="margin-top:12px">保存称呼（两边同步）</button>
+    </div>
+
+    <div class="card">
+      <h3>怎么用 🍴</h3>
+      <ol class="steps">
+        <li>在「菜单」添加你们想吃的菜，分类可以自己起名</li>
+        <li>在「点单」加减选好，点「去下单」，可以留一句话</li>
+        <li>对方那边会立刻收到提示，做完「标记完成」</li>
+        <li>把链接或二维码发给 ta，两边共用一个菜单</li>
+      </ol>
+    </div>
+  `;
+
+  const qrEl = document.getElementById('qr');
+  try{
+    if(typeof qrcode === 'function'){
+      const qr = qrcode(0, 'M');
+      qr.addData(url); qr.make();
+      qrEl.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      qrEl.querySelectorAll('svg').forEach(s=>{ s.setAttribute('width','100%'); s.setAttribute('height','100%'); });
+    }else{
+      qrEl.innerHTML = '<div class="muted" style="text-align:center">二维码组件未加载<br>直接用下面链接</div>';
+    }
+  }catch(e){
+    qrEl.innerHTML = '<div class="muted" style="text-align:center">二维码生成失败<br>直接用下面链接</div>';
+  }
+  const liveTag = document.getElementById('liveTag');
+  if(!es || es.readyState === 2){ liveTag.classList.add('down'); liveTag.lastChild.textContent='重连中'; }
+
+  document.getElementById('copyUrl').onclick = ()=>copyText(url, '链接已复制');
+  document.getElementById('copyCode').onclick = ()=>copyText(roomCode, '房间号已复制');
+  document.getElementById('saveName').onclick = ()=>{
+    myName = (document.getElementById('fNameMe').value||'').trim() || state.couple.me;
+    localStorage.setItem(LS_NAME, myName);
+    toast('名字已保存');
+  };
+  document.getElementById('saveCouple').onclick = async ()=>{
+    try{
+      await api('/couple','PATCH',{
+        me: (document.getElementById('fMe').value||'').trim() || '我',
+        ta: (document.getElementById('fTa').value||'').trim() || '宝贝'
+      });
+      await loadState(); render(); toast('称呼已保存 💕');
+    }catch(e){ toast(e.message); }
+  };
+}
+
+function copyText(text, msg){
+  const done = ()=>toast(msg);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(fb);
+  }else fb();
+  function fb(){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ toast('复制失败，请长按手动复制'); }
+    document.body.removeChild(ta);
+  }
+}
+
+/* ================= 启动 ================= */
+document.querySelectorAll('#tabbar button').forEach(b=>{
+  b.onclick = ()=>{ tab = b.dataset.tab; render(); window.scrollTo({top:0}); };
+});
+document.getElementById('coupleChip').onclick = ()=>{ tab='share'; render(); };
+
+(async function init(){
+  if(!roomCode || roomCode.length !== 6){ renderLanding(); return; }
+  loadCart();
+  try{
+    await loadState();
+  }catch(e){
+    document.getElementById('topbar').style.display='none';
+    tabbar.style.display='none';
+    view.innerHTML = `<div class="empty"><span class="big">🚪</span>${esc(e.message)}<br><br>
+      <button class="btn" onclick="location.href='/'">回到首页</button></div>`;
+    return;
+  }
+  document.getElementById('topbar').style.display='';
+  tabbar.style.display='flex';
+  if(!myName) myName = state.couple.me;
+  firstLoad = false;
+  render();
+  connectSSE();
+})();
+</script>
+</body>
+</html>
